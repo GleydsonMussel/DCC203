@@ -1,0 +1,265 @@
+\documentclass[12pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{sbc-template}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{multirow}
+\usepackage{caption}
+\captionsetup[table]{font=normal,labelfont=normal}
+\renewcommand{\tablename}{Tabela}
+
+\newcommand{\x}{$\bullet$}
+
+\title{Sistema de Prevenção de Colisão Utilizando Visão Computacional com Câmera Estéreo}
+
+\author{Gleydson Candido Mussel}
+
+\address{Graduando em Ciência da Computação (Integral)\\
+    DCC -- Departamento de Ciência da Computação\\
+    Universidade Federal de Juiz de Fora (UFJF)\\
+    \textbf{Orientador}: Prof. Luiz Maurílio da Silva Maciel
+    \email{gleydson.mussel@estudante.com.br}
+}
+
+\begin{document}
+\pagestyle{plain}
+
+\maketitle
+
+% \begin{abstract}
+% Autonomous navigation systems for mobile robots and autonomous vehicles require
+% real-time obstacle detection and free-space estimation to ensure safe operation
+% in dynamic environments. While LiDAR sensors offer high accuracy, their cost
+% restricts adoption in budget-limited and embedded platforms, making Estéreo
+% cameras a compelling low-cost alternative. However, building a complete
+% prevenção de colisão \textit{pipeline} that jointly handles object detection,
+% three-dimensional localization, and free-space determination remains an open
+% challenge; furthermore, most existing works focus on accuracy and inference
+% speed without providing a systematic analysis of CPU, GPU, and memory demands
+% --- a gap that hinders hardware selection for embedded deployment. This work
+% proposes the development of a prevenção de colisão system based on computer
+% vision, integrating the Stereolabs ZED Estéreo camera with the YOLOv8 object detector in a
+% ROS~1 Noetic \textit{pipeline}. The system will detect and segment objects, estimate
+% distances via depth-map statistics (median and percentile estimators applied
+% over 2D bounding-box and segmentation-mask regions), generate 3D bounding
+% boxes, determine the free navigable space (\textit{Free Space}), and produce
+% an integrated visual output. Development will be conducted in a non-embedded
+% environment; upon completion, CPU, GPU, and memory usage will be measured
+% systematically to recommend a minimum embedded hardware configuration, providing
+% a practical reference for resource-constrained deployments.
+% \end{abstract}
+
+\begin{resumo}
+A navegação autônoma segura em ambientes dinâmicos exige mecanismos de
+detecção de obstáculos e estimativa de espaço livre em tempo real. Embora
+sensores LiDAR ofereçam alta precisão, seu custo elevado restringe a adoção
+em plataformas com limitações orçamentárias e embarcadas, tornando câmeras
+estéreo uma alternativa acessível. Contudo, construir um \textit{pipeline} completo
+de prevenção de colisão que trate conjuntamente detecção de objetos,
+localização tridimensional e determinação de espaço livre permanece um
+desafio. Ademais, a maioria dos trabalhos existentes concentra-se
+em acurácia e velocidade de inferência sem oferecer análise sistemática de consumo de 
+CPU, GPU e memória --- lacuna que dificulta a escolha de hardware embarcado.
+Este trabalho propõe o desenvolvimento de um sistema de prevenção de colisão
+baseado em visão computacional, integrando a câmera estéreo Stereolabs ZED ao detector
+YOLOv8 em um \textit{pipeline} orquestrado pelo ROS~1 Noetic. O sistema deverá detectar e
+segmentar objetos, estimar distâncias via estatísticas do mapa de profundidade
+(mediana e percentis sobre regiões de \textit{bounding box}~2D (BB~2D)  e de máscara de
+segmentação), gerar \textit{bounding boxes}~3D (BB~3D) e determinar o espaço livre
+navegável, fornecendo também uma saída visual integrada.
+O desenvolvimento ocorrerá em ambiente não embarcado. Ao término, o consumo de
+CPU, GPU e memória será medido sistematicamente, visando definir uma
+configuração mínima de hardware embarcado, fornecendo referência prática
+para implantações com restrição de recursos.
+\end{resumo}
+
+% ------------------------------------------
+\section{Introdução}
+
+Sistemas de navegação autônoma para robôs móveis e veículos autônomos requerem
+mecanismos de percepção capazes de identificar obstáculos e determinar regiões
+transitáveis no ambiente em tempo real. A confiabilidade nesses sistemas é
+determinante para a segurança operacional em ambientes dinâmicos, onde objetos
+imprevistos podem surgir a qualquer momento na trajetória do agente. Nesse
+contexto, a prevenção de colisão --- capacidade de um sistema autônomo de detectar
+e evitar colisões com obstáculos --- constitui uma das tarefas centrais da
+robótica móvel e dos veículos autônomos modernos~\cite{artigo2,artigo7}.
+
+A percepção do ambiente pode ser realizada por diferentes tipos de sensores.
+Sensores LiDAR oferecem alta precisão em nuvens de pontos 3D, mas seu custo
+elevado restringe a adoção em plataformas com restrições orçamentárias e de
+implantação~\cite{artigo5,artigo4}. Câmeras estéreo surgem como alternativa acessível:
+a partir de um par de imagens sincronizadas, calculam-se mapas de disparidade e
+estimativas de profundidade sem emissão ativa de luz~\cite{artigo6,artigo7}.
+
+Com os avanços do aprendizado profundo, os modelos da família YOLO (\textit{You Only Look
+Once}) consolidaram-se como referência em detecção e segmentação de objetos por sua velocidade de
+inferência e acurácia competitiva~\cite{artigo2,artigo8}, permitindo
+\textit{pipelines} de percepção eficientes para prevenção de colisão~\cite{artigo8}.
+Nessa linha, Ruan et al.~\cite{artigo3} propuseram  um sistema leve de
+correspondência estéreo capaz de atingir 46,3~FPS (\textit{Frames Per Second} --- Quadros Por Segundo) na plataforma NVIDIA Jetson.
+Acquaah et al.~\cite{artigo2} validaram em ambiente real um \textit{pipeline} completo
+integrando YOLOv5, câmera de profundidade e ROS, aplicando a mediana nas estimativas de profundidade, fornecidas pela câmera, na região central da \textit{bounding box} para estimar a distância do robô ao objeto, atingindo 88\% de taxa de sucesso em desvio de colisão.
+
+Apesar dos avanços, a construção de sistemas de prevenção de colisão com câmeras
+estéreo ainda enfrenta desafios. A segmentação robusta de objetos em
+cenas não controladas, a estimativa precisa de coordenadas tridimensionais a
+partir de câmeras estéreo e o custo computacional para execução embarcada em
+tempo real permanecem como questões relevantes na literatura~\cite{artigo7,artigo5,artigo4}. Além disso, a definição do espaço livre navegável e a representação gráfica integrada de todos esses elementos são
+requisitos práticos para a efetiva aplicação do sistema em cenários reais.
+
+% ------------------------------------------
+\section{Justificativa}
+
+O desenvolvimento de sistemas de prevenção de colisão baseados em câmeras estéreo
+é motivado pela viabilidade econômica do sensor em aplicações como robótica de
+serviço e plataformas de micro-mobilidade e entrega~\cite{artigo2,artigo3}.
+
+Um aspecto pouco explorado na literatura é a avaliação quantitativa do custo
+computacional desses \textit{pipelines}. A maioria dos trabalhos foca em acurácia e
+velocidade de inferência, sem oferecer análise sistemática do uso de CPU, GPU e memória
+demandados~\cite{artigo7,artigo4}. Este trabalho contribui com dados que
+subsidiam a escolha de hardware embarcado mínimo, tornando o resultado diretamente
+aplicável em projetos com restrição de recursos.
+
+% ------------------------------------------
+\section{Objetivos}
+
+\subsection{Objetivo Geral}
+
+O objetivo geral deste trabalho é desenvolver um sistema de prevenção de colisão
+baseado em visão computacional com câmera estéreo Stereolabs ZED e YOLOv8, capaz de detectar
+e classificar objetos, representá-los como corpos extensos por meio de
+\textit{bounding boxes} 3D, determinar o espaço livre na cena em tempo real e
+avaliar o custo computacional do sistema, para definir uma configuração
+mínima de hardware embarcado recomendada.
+
+\subsection{Objetivos Específicos}
+
+Os objetivos específicos associados são:
+
+\begin{itemize}
+    \item Implementar o \textit{pipeline} de detecção, segmentação e classificação de objetos com YOLOv8 sobre ROS~1 Noetic;
+    \item Desenvolver e comparar métodos de estimativa de profundidade via câmera
+          Stereolabs ZED --- por \textit{bounding box} 2D e por máscara de segmentação ---
+          avaliando mediana e percentis como estimadores em cada estratégia;
+    \item Implementar a geração de \textit{bounding boxes} 3D a partir da fusão
+          de detecção 2D com o mapa de profundidade;
+    \item Implementar o módulo de determinação de espaço livre;
+    \item Integrar a representação gráfica de todos os módulos na imagem de saída;
+    \item Avaliar o custo computacional (uso de CPU, GPU e memória) do sistema 
+    para cada método implementado, recomendando, ao final, uma configuração mínima de hardware embarcado.
+\end{itemize}
+
+% ------------------------------------------
+\section{Metodologia}
+
+O trabalho inicia com uma revisão bibliográfica sistemática sobre sistemas de prevenção de colisão,
+ou detecção de obstáculos, para robôs móveis e veículos autônomos, cujo sistema de percepção tenha câmeras estéreo como sensores principais. 
+Serão excluídos trabalhos que utilizem sensores como LiDAR ou Radar, publicações
+anteriores a 2020 e estudos restritos à simulação sem análise em hardware real embarcado.
+
+Com base no referencial teórico levantado, o sistema será desenvolvido em
+Python~($\leq$3.8) sobre ROS~1 Noetic em notebook Acer Nitro (CPU IntelCore i7 -10750H com 12 \textit{threads}, 32~GB de memória RAM, e GPU NVIDIA GTX 1650, Ubuntu~20.04). O sensor principal é a câmera estéreo
+Stereolabs ZED, que cobre 0,5\,m a 25\,m com acurácia inferior a 2\% até 3\,m
+e se comunica via USB~3.0. Sua adequação ao \textit{pipeline} proposto deve-se ao
+SDK que disponibiliza nó ROS nativo, publicando diretamente imagem RGB e mapa de
+profundidade métrico, o que elimina a necessidade de qualquer processamento adicional
+de disparidade na aplicação. Para implantação futura em veículos sujeitos a
+trepidação, conectores USB apresentam risco de desconexão. Nesse contexto, modelos como a
+ZED~2i e a ZED~X, equipados com conector GMSL2, são mais indicados para esse
+contexto. Serão coletados dados em cenários \textit{indoor} e \textit{outdoor}
+para garantir reprodutibilidade nos testes.
+
+O YOLOv8 será aplicado sobre os \textit{frames} RGB para
+detectar e segmentar objetos em tempo real, retornando \textit{bounding boxes}
+2D e máscaras, com classe e confiança. A profundidade de cada objeto será estimada
+por duas estratégias: (i)~valores extraídos da região da \textit{bounding box}
+2D e (ii)~valores sobre a máscara de segmentação. Em ambas as estratégias, mediana e percentis
+são avaliados como estimadores. O melhor método será selecionado com base no
+tempo de processamento e na precisão da estimativa de profundidade do objeto.
+As coordenadas 2D serão então projetadas ao longo do eixo~$Z$, gerando
+\textit{bounding boxes} 3D por obstáculo. O módulo de espaço livre
+determinará a região transitável com base no mapa de profundidade e nas detecções.
+Todos os resultados serão sobrepostos na imagem de saída em visualização integrada.
+
+É válido ressaltar que os módulos de detecção e segmentação com YOLOv8, de estimativa
+de profundidade via BB~2D com mediana e de visualização integrada inicial já foram
+implementados e constituem a Prova de Conceito (PDC) do \textit{pipeline}. A estimativa
+de profundidade via máscara de segmentação, contudo, ainda não foi integrada.
+Com a finalização do TCC1, a PDC passará por revisão e refinamento --- ajustes de
+integração, organização de código e algumas alterações visando melhorar o desempenho. Ademais, 
+os módulos de calibração da câmera, geração de BB~3D, avaliação por percentis,
+estimativa de profundidade para segmentações e determinação de espaço livre serão
+desenvolvidos no TCC2, seguindo o cronograma estabelecido.
+
+Ao término, o custo computacional (uso de CPU, GPU e memória) será mensurado
+sistematicamente para subsidiar a recomendação de configuração mínima de hardware
+embarcado.
+
+% ------------------------------------------
+\section{Cronograma}
+
+As atividades deste trabalho serão executadas conforme o cronograma apresentado
+na Tabela~\ref{tab:cronograma}, dividido entre o TCC1 (março a junho de 2026) e
+o TCC2 (julho a dezembro de 2026).
+
+\begin{table}[htb]
+  \renewcommand{\arraystretch}{1.0}
+  \centering
+  \small
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lcccccccccc}
+    \toprule
+    \multirow{2}{*}{\textbf{Atividade}}
+    & \multicolumn{4}{c}{\textbf{TCC1}}
+    & \multicolumn{6}{c}{\textbf{TCC2}} \\
+    & {\it mar} & {\it abr} & {\it mai} & {\it jun}
+    & {\it jul} & {\it ago} & {\it set} & {\it out} & {\it nov} & {\it dez} \\
+    \midrule
+    Revisão bibliográfica sistemática
+        & \x & \x &    &    &    &    &    &    &    &    \\
+    Coleta de dados \textit{indoor}
+        &    & \x & \x &    &    &    &    &    &    &    \\
+    Prova de conceito (PDC) da \textit{pipeline} base (BB~2D com mediana)
+        &    & \x & \x &    &    &    &    &    &    &    \\
+    Implementação do módulo de visualização integrada inicial
+        &    & \x & \x &    &    &    &    &    &    &    \\
+    Redação e entrega do TCC1
+        &    &    &    & \x &    &    &    &    &    &    \\
+    Revisão e refinamento da PDC
+        &    &    &    & \x &    &    &    &    &    &    \\
+    Estimativa de profundidade por segmentação completa
+        &    &    &    &    & \x &    &    &    &    &    \\
+    Estimativa de profundidade por BB~2D com percentil
+        &    &    &    &    & \x &    &    &    &    &    \\
+    Coleta de dados \textit{outdoor}
+        &    &    &    &    & \x  &   &    &    &    &    \\
+    Implementação do módulo para calibração da câmera ZED
+        &    &    &    &    &    & \x &    &    &    &    \\
+    Implementação do módulo para construção de BB~3D
+        &    &    &    &    &    & \x &    &    &    &    \\
+    Módulo  e Visualização Integrada
+        &    &    &    &    &    &  &  \x  &    &    &    \\
+    Integração Final e Testes de Robustez
+        &    &    &    &    &    &  & \x &    &    &    \\
+    Avaliação de Custo Computacional
+        &    &    &    &    &    &    &  & \x &    &    \\
+    Redação e Entrega TCC2
+        &    &    &    &    &    &    &    & \x & \x & \x \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Cronograma de atividades para execução do projeto.}
+  \label{tab:cronograma}
+\end{table}
+
+\clearpage
+% ------------------------------------------
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\end{document}

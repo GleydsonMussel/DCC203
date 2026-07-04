@@ -1,0 +1,47 @@
+\begin{thebibliography}{}
+
+\bibitem[Acquaah et~al. 2025]{artigo2}
+Acquaah, S., Nenebi, C., Tucker, K., AlHmoud, I.~W., e Gokaraju, B. (2025).
+\newblock Integrating deep planning-based object detection with {3D}-depth
+  camera for collision avoidance in indoor robotics navigation.
+\newblock Em {\em Proceedings of the IEEE SoutheastCon 2025}, páginas
+  989--989. IEEE.
+
+\bibitem[Ruan et~al. 2026]{artigo3}
+Ruan, J., Weng, H., Yuan, Z., Jin, G., e Zhou, L. (2026).
+\newblock Lightweight stereo vision for obstacle detection and range estimation
+  in micro-mobility vehicles.
+\newblock {\em Sensors}, 26(6):1988.
+
+\bibitem[Shepel et~al. 2022]{artigo5}
+Shepel, I., Adeshkin, V., Belkin, I., e Yudin, D.~A. (2022).
+\newblock Occupancy grid generation with dynamic obstacle segmentation in
+  stereo images.
+\newblock {\em IEEE Transactions on Intelligent Transportation Systems},
+  23(9):14779--14790.
+
+\bibitem[Simeonov et~al. 2026]{artigo7}
+Simeonov, M., Kurdiumov, A., e Dado, M. (2026).
+\newblock Real-time {3D} scene understanding for road safety: Depth estimation
+  and object detection for autonomous vehicle awareness.
+\newblock {\em Vehicles}, 8(2):28.
+
+\bibitem[Son et~al. 2021]{artigo6}
+Son, T.~J., Hassan, A. H.~A., e Jairan, M.~H. (2021).
+\newblock Optimized robot mapping and obstacle avoidance using stereo vision.
+\newblock Em {\em 2021 IEEE 11th Symposium on Computer Applications and
+  Industrial Electronics (ISCAIE)}, páginas 279--284. IEEE.
+
+\bibitem[Tsai e Hsieh 2025]{artigo8}
+Tsai, C.-W. e Hsieh, K.-H. (2025).
+\newblock A real-time collision warning system for autonomous vehicles based on
+  {YOLOv8n} and {SGBM} stereo vision.
+\newblock {\em Electronics}, 14(21):4275.
+
+\bibitem[Ziegler et~al. 2025]{artigo4}
+Ziegler, P., Franke, J., e Reitelshofer, S. (2025).
+\newblock Mobile robot environment perception: Adaptable real-time neural
+  network architecture for {RGB-D} ground segmentation.
+\newblock Em {\em 2025 European Conference on Mobile Robots (ECMR)}. IEEE.
+
+\end{thebibliography}
